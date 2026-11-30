@@ -41,7 +41,7 @@ PROCESSES = [
   {class: 'Nsis::Lzma', tests: [['TestNsisLzma', 'lzma_props']]},
   {class: 'Inno::Crc32Chunks', args: [4096], exact: true, tests: [['TestInnoCrc32Chunks', 'crc32_chunks']]},
   {class: 'Installshield::Deobfuscate', args: ['Setup.ini', true], exact: true, tests: [['TestInstallshieldDeobfuscate', 'installshield']]},
-  {class: 'Crc32Trailer', args: ['B1gS'], exact: true, trailer: 4, tests: [['TestCrc32Trailer', 'crc32_trailer']]},
+  {class: 'Fortinet::Crc32Trailer', args: ['B1gS'], exact: true, trailer: 4, tests: [['TestFortinetCrc32Trailer', 'crc32_trailer']]},
   {class: 'BlockCipher', args: DES_CBC, exact: true, tests: [['TestDesCbc', 'des_cbc']]},
   {class: 'BlockCipher', args: AES_CBC, exact: true, tests: [['TestAesCbc', 'aes_cbc']]},
   {class: 'BlockCipher', args: AES_ECB, exact: true, tests: [['TestAesEcb', 'aes_ecb']]},
@@ -120,8 +120,8 @@ describe 'error handling' do
   E = Kaitai::Compress::Error
   def file(n) = File.binread("compressed/#{n}")
 
-  context 'Crc32Trailer' do
-    let(:crc) { Kaitai::Compress::Crc32Trailer.new('B1gS') }
+  context 'Fortinet::Crc32Trailer' do
+    let(:crc) { Kaitai::Compress::Fortinet::Crc32Trailer.new('B1gS') }
 
     it 'raises on CRC mismatch' do
       data = file('ascii_text.crc32_trailer')
@@ -130,7 +130,7 @@ describe 'error handling' do
     end
 
     it 'raises on wrong salt' do
-      expect { Kaitai::Compress::Crc32Trailer.new.decode(file('90_a.crc32_trailer')) }.to raise_error(E, /CRC mismatch/)
+      expect { Kaitai::Compress::Fortinet::Crc32Trailer.new.decode(file('90_a.crc32_trailer')) }.to raise_error(E, /CRC mismatch/)
     end
 
     it 'raises on input shorter than 4 bytes' do
@@ -140,7 +140,7 @@ describe 'error handling' do
 
     it 'accepts a byte array salt and returns the data unchanged' do
       data = file('90_a.crc32_trailer')
-      expect(Kaitai::Compress::Crc32Trailer.new([0x42, 0x31, 0x67, 0x53].pack('C*')).decode(data)).to eq data
+      expect(Kaitai::Compress::Fortinet::Crc32Trailer.new([0x42, 0x31, 0x67, 0x53].pack('C*')).decode(data)).to eq data
     end
   end
 

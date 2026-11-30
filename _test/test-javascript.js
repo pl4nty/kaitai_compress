@@ -35,7 +35,7 @@ var PROCESSES = [
     { parser: 'TestNsisLzma', module: 'kaitai-compress-nsis', process: 'Lzma', args: [], ext: 'lzma_props', encode: 'none' },
     { parser: 'TestInnoCrc32Chunks', module: 'kaitai-compress-inno', process: 'Crc32Chunks', args: [4096], ext: 'crc32_chunks', encode: 'exact' },
     { parser: 'TestInstallshieldDeobfuscate', module: 'kaitai-compress-installshield', process: 'Deobfuscate', args: ['Setup.ini', true], ext: 'installshield', encode: 'exact' },
-    { parser: 'TestCrc32Trailer', process: 'Crc32Trailer', args: ['B1gS'], ext: 'crc32_trailer', encode: 'exact' },
+    { parser: 'TestFortinetCrc32Trailer', module: 'kaitai-compress-fortinet', process: 'Crc32Trailer', args: ['B1gS'], ext: 'crc32_trailer', encode: 'exact' },
     { parser: 'TestDesCbc', process: 'BlockCipher', args: ['des', 'cbc', 'S3crtMsG', 'S3crtMsG'], ext: 'des_cbc', encode: 'exact' },
     { parser: 'TestAesCbc', process: 'BlockCipher', args: ['aes', 'cbc', '0123456789abcdef', 'fedcba9876543210', 'pkcs7'], ext: 'aes_cbc', encode: 'exact' },
     { parser: 'TestAesEcb', process: 'BlockCipher', args: ['aes', 'ecb', aesEcbKey()], ext: 'aes_ecb', encode: 'exact' },
@@ -171,7 +171,7 @@ describe('kaitai_compress', function() {
 
     describe('errors', function() {
         var BlockCipher = require('kaitai-compress/BlockCipher').BlockCipher;
-        var Crc32Trailer = require('kaitai-compress/Crc32Trailer').Crc32Trailer;
+        var Crc32Trailer = require('kaitai-compress-fortinet/Crc32Trailer').Crc32Trailer;
         var SnappyFramed = require('kaitai-compress/SnappyFramed').SnappyFramed;
         var LzmaXz = require('kaitai-compress/LzmaXz').LzmaXz;
         var LzmaRaw = require('kaitai-compress/LzmaRaw').LzmaRaw;

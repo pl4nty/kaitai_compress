@@ -11,7 +11,6 @@ module Kaitai
       BlockCipher: 'block_cipher',
       Brotli: 'brotli',
       Bz2: 'bz2',
-      Crc32Trailer: 'crc32_trailer',
       Deflate: 'deflate',
       Gzip: 'gzip',
       Implode: 'implode',
@@ -31,6 +30,7 @@ module Kaitai
     # family), each family in its own module: Kaitai::Compress::Nsis::Deflate
     # for kaitai.compress.nsis.deflate.
     {
+      Fortinet: 'fortinet',
       Inno: 'inno',
       Installshield: 'installshield',
       Nsis: 'nsis',

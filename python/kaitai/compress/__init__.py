@@ -4,8 +4,8 @@ Classes are imported lazily on first access, so that using one process does
 not require installing the libraries every other process depends on.
 
 Format-specific processes (variants and obfuscations used by one format
-family) live in subpackages: kaitai.compress.nsis, kaitai.compress.inno and
-kaitai.compress.installshield.
+family) live in subpackages: kaitai.compress.fortinet, kaitai.compress.nsis,
+kaitai.compress.inno and kaitai.compress.installshield.
 """
 
 from ._lazy import lazy_classes
@@ -14,7 +14,6 @@ __all__, __getattr__, __dir__ = lazy_classes(globals(), {
     "BlockCipher": "block_cipher",
     "Brotli": "brotli",
     "Bz2": "bz2",
-    "Crc32Trailer": "crc32_trailer",
     "Deflate": "deflate",
     "Gzip": "gzip",
     "Implode": "implode",
@@ -28,4 +27,4 @@ __all__, __getattr__, __dir__ = lazy_classes(globals(), {
     "SnappyFramed": "snappy_framed",
     "Zlib": "zlib",
     "Zstd": "zstd",
-}, subpackages=("inno", "installshield", "nsis"))
+}, subpackages=("fortinet", "inno", "installshield", "nsis"))

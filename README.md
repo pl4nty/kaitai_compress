@@ -82,6 +82,7 @@ above stays generic codecs.
 | `nsis.bzip2` | None | NSIS's bzip2: bzip2 blocks without the stream framing (each block starts with byte 0x31, the end is byte 0x17, no CRCs, no randomised bit; NSIS 1's blocks with that bit are tried next). Pure-code decoder; data after the end is ignored | - | nsis.bz2 |
 | `nsis.deflate` | None | Raw deflate as NSIS writes it: NSIS 2's stored blocks have no NLEN; a stored block whose next two bytes are the complement of its length is read as standard (NSIS 3). Pure-code decoder; data after the final block is ignored; encode writes standard raw deflate | P R J | nsis.deflate, nsis2.deflate |
 | `nsis.lzma` | `filter_flag` (optional, default false) | `lzma_props`, after a byte of 0 or 1 if `filter_flag`: 1 means the output is BCJ x86 filtered. Encode writes 0 | P R | lzma_props (and `_test/bcj`) |
+| `fortinet.crc32_trailer` | `salt` (string or bytes, optional) | Last 4 bytes are little-endian CRC-32 of the preceding bytes followed by `salt`, as in Fortinet firmware image headers (salts `B1gS`, `H1dN`). Decode verifies and returns the data unchanged, so the type can still parse the CRC field; encode recomputes it | P R J | crc32_trailer |
 | `inno.crc32_chunks` | `chunk_size` | Chunks of `chunk_size` bytes (the last one may be shorter), each after the little-endian CRC-32 of its bytes, as in Inno Setup's headers (4096). Decode verifies and joins them; encode splits and adds the CRCs | P R J | crc32_chunks |
 | `installshield.deobfuscate` | `name`, `chunked` (optional, default false) | The obfuscation of files in InstallShield setup launchers: each byte b becomes `~(key[i % len] ^ rotl(b, 4))`, with the key the UTF-8 `name` XORed with `13 35 86 07`, and `i` restarting every 1024 bytes if `chunked`. The result is often zlib data, left to the caller | P R J | installshield (name `Setup.ini`, chunked) |
 
@@ -100,7 +101,6 @@ Not compression, but common wrappers around compressed payloads.
 
 | Process | Arguments | Behaviour | Test file extension |
 | - | - | - | - |
-| `crc32_trailer` | `salt` (string or bytes, optional) | Last 4 bytes are little-endian CRC-32 of the preceding bytes followed by `salt`. Decode verifies and returns the data unchanged, so the type can still parse the CRC field; encode recomputes it. | crc32_trailer |
 | `block_cipher` | `algorithm`, `mode`, `key`, `iv` (optional), `padding` (optional) | `algorithm`: `des`, `3des`, `aes` (size from key length). `mode`: `ecb`, `cbc`. `padding`: `pkcs7` (default, strict on decode) or `none`. Encode in all languages. | des_cbc, aes_cbc, aes_ecb |
 
 Example:
@@ -110,7 +110,7 @@ seq:
   - id: header
     size: 0x40
     type: header
-    process: kaitai.compress.crc32_trailer("B1gS")
+    process: kaitai.compress.fortinet.crc32_trailer("B1gS")
   - id: payload
     size: len_payload
     process: kaitai.compress.block_cipher("des", "cbc", "S3crtMsG", "S3crtMsG")

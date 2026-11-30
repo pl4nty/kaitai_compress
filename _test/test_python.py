@@ -80,7 +80,7 @@ class TestProcesses(unittest.TestCase):
         self.assertEqual(NAMES, ["25k_uuids", "90_a", "ascii_text"])
 
     def test_all_classes_listed(self):
-        for package in (kc, kc.nsis, kc.inno, kc.installshield):
+        for package in (kc, kc.fortinet, kc.nsis, kc.inno, kc.installshield):
             for name in package.__all__:
                 with self.subTest(package=package.__name__, name=name):
                     attr = getattr(package, name)
@@ -125,7 +125,7 @@ class TestProcesses(unittest.TestCase):
                 self.assertEqual(written[:4], len(expected).to_bytes(4, "little"))
 
     def test_crc32_trailer(self):
-        cls = compiled_class("test_crc32_trailer")
+        cls = compiled_class("test_fortinet_crc32_trailer")
         for name in NAMES:
             with self.subTest(file=name):
                 expected = read("uncompressed", name + ".dat")
@@ -148,15 +148,15 @@ class TestErrors(unittest.TestCase):
         data = bytearray(read("compressed", "ascii_text.crc32_trailer"))
         data[0] ^= 1
         with self.assertRaises(ValueError):
-            kc.Crc32Trailer("B1gS").decode(bytes(data))
+            kc.fortinet.Crc32Trailer("B1gS").decode(bytes(data))
         with self.assertRaises(ValueError):
-            kc.Crc32Trailer().decode(read("compressed", "ascii_text.crc32_trailer"))
+            kc.fortinet.Crc32Trailer().decode(read("compressed", "ascii_text.crc32_trailer"))
         with self.assertRaises(ValueError):
-            kc.Crc32Trailer().decode(b"abc")
+            kc.fortinet.Crc32Trailer().decode(b"abc")
 
     def test_crc32_trailer_salt_types(self):
         data = read("compressed", "90_a.crc32_trailer")
-        self.assertEqual(kc.Crc32Trailer(b"B1gS").decode(data), data)
+        self.assertEqual(kc.fortinet.Crc32Trailer(b"B1gS").decode(data), data)
 
     def test_block_cipher_bad_padding(self):
         key = bytes(range(16))
