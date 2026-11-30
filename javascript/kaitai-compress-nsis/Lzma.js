@@ -9,9 +9,9 @@
 // for no, 1 for yes.
 (function (root, factory) {
     if (typeof define === 'function' && define.amd) {
-        define(['kaitai-compress/LzmaProps'], factory);
+        define(['../kaitai-compress/LzmaProps'], factory);
     } else if (typeof module === 'object' && module.exports) {
-        module.exports = factory(require('kaitai-compress/LzmaProps'));
+        module.exports = factory(require('../kaitai-compress/LzmaProps'));
     } else {
         root.Lzma = factory(root.LzmaProps);
     }

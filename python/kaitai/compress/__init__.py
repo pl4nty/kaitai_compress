@@ -8,9 +8,9 @@ family) live in subpackages: kaitai.compress.nsis, kaitai.compress.inno and
 kaitai.compress.installshield.
 """
 
-import importlib
+from ._lazy import lazy_classes
 
-_MODULES = {
+__all__, __getattr__, __dir__ = lazy_classes(globals(), {
     "BlockCipher": "block_cipher",
     "Brotli": "brotli",
     "Bz2": "bz2",
@@ -28,25 +28,4 @@ _MODULES = {
     "SnappyFramed": "snappy_framed",
     "Zlib": "zlib",
     "Zstd": "zstd",
-}
-
-# format-specific subpackages, also reachable as attributes of this package
-_SUBPACKAGES = ("inno", "installshield", "nsis")
-
-__all__ = sorted(_MODULES) + list(_SUBPACKAGES)
-
-
-def __getattr__(name):
-    if name in _SUBPACKAGES:
-        return importlib.import_module("." + name, __name__)
-    try:
-        module = _MODULES[name]
-    except KeyError:
-        raise AttributeError("module %r has no attribute %r" % (__name__, name)) from None
-    cls = getattr(importlib.import_module("." + module, __name__), name)
-    globals()[name] = cls
-    return cls
-
-
-def __dir__():
-    return sorted(set(globals()) | set(__all__))
+}, subpackages=("inno", "installshield", "nsis"))
