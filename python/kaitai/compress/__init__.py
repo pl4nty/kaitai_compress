@@ -2,6 +2,10 @@
 
 Classes are imported lazily on first access, so that using one process does
 not require installing the libraries every other process depends on.
+
+Format-specific processes (variants and obfuscations used by one format
+family) live in subpackages: kaitai.compress.nsis, kaitai.compress.inno and
+kaitai.compress.installshield.
 """
 
 import importlib
@@ -10,14 +14,10 @@ _MODULES = {
     "BlockCipher": "block_cipher",
     "Brotli": "brotli",
     "Bz2": "bz2",
-    "Bz2Nsis": "bz2_nsis",
-    "Crc32Chunks": "crc32_chunks",
     "Crc32Trailer": "crc32_trailer",
     "Deflate": "deflate",
-    "DeflateNsis": "deflate_nsis",
     "Gzip": "gzip",
     "Implode": "implode",
-    "Installshield": "installshield",
     "Lz4": "lz4",
     "Lz4Block": "lz4_block",
     "LzmaLzma": "lzma_lzma",
@@ -30,10 +30,15 @@ _MODULES = {
     "Zstd": "zstd",
 }
 
-__all__ = sorted(_MODULES)
+# format-specific subpackages, also reachable as attributes of this package
+_SUBPACKAGES = ("inno", "installshield", "nsis")
+
+__all__ = sorted(_MODULES) + list(_SUBPACKAGES)
 
 
 def __getattr__(name):
+    if name in _SUBPACKAGES:
+        return importlib.import_module("." + name, __name__)
     try:
         module = _MODULES[name]
     except KeyError:

@@ -12,7 +12,7 @@ class Crc32Chunks:
 
     def __init__(self, chunk_size):
         if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size < 1:
-            raise ValueError("crc32_chunks: chunk_size must be a positive integer, got %r" % (chunk_size,))
+            raise ValueError("inno.crc32_chunks: chunk_size must be a positive integer, got %r" % (chunk_size,))
         self.chunk_size = chunk_size
 
     def decode(self, data):
@@ -20,11 +20,11 @@ class Crc32Chunks:
         pos, n = 0, len(data)
         while pos < n:
             if n - pos <= 4:
-                raise ValueError("crc32_chunks: truncated chunk at offset %d" % pos)
+                raise ValueError("inno.crc32_chunks: truncated chunk at offset %d" % pos)
             stored = int.from_bytes(data[pos:pos + 4], "little")
             chunk = data[pos + 4:pos + 4 + self.chunk_size]
             if zlib.crc32(chunk) != stored:
-                raise ValueError("crc32_chunks: CRC mismatch in chunk at offset %d" % pos)
+                raise ValueError("inno.crc32_chunks: CRC mismatch in chunk at offset %d" % pos)
             out += chunk
             pos += 4 + len(chunk)
         return bytes(out)

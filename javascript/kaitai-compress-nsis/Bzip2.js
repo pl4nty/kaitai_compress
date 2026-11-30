@@ -13,13 +13,13 @@
     } else if (typeof module === 'object' && module.exports) {
         module.exports = factory();
     } else {
-        root.Bz2Nsis = factory();
+        root.Bzip2 = factory();
     }
 }(typeof self !== 'undefined' ? self : this, function () {
     var MAX_BLOCK = 900000;
 
     function fail(msg) {
-        throw new Error("Bz2Nsis: " + msg);
+        throw new Error("nsis/Bzip2: " + msg);
     }
 
     // MSB-first bit reader
@@ -259,10 +259,10 @@
         }
     }
 
-    function Bz2Nsis() {
+    function Bzip2() {
     }
 
-    Bz2Nsis.prototype.decode = function(data) {
+    Bzip2.prototype.decode = function(data) {
         try {
             return run(data, false);
         } catch (e) {
@@ -274,11 +274,11 @@
         }
     };
 
-    Bz2Nsis.prototype.encode = function(data) {
-        throw new Error("Bz2Nsis: encoding is not supported");
+    Bzip2.prototype.encode = function(data) {
+        throw new Error("nsis/Bzip2: encoding is not supported");
     };
 
-    // ksc >= 0.11 generated code does `new Bz2Nsis_.Bz2Nsis()`, older code does `new Bz2Nsis()`
-    Bz2Nsis.Bz2Nsis = Bz2Nsis;
-    return Bz2Nsis;
+    // ksc >= 0.11 generated code does `new Bzip2_.Bzip2()`, older code does `new Bzip2()`
+    Bzip2.Bzip2 = Bzip2;
+    return Bzip2;
 }));

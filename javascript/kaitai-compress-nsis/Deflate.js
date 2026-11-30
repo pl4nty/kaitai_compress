@@ -11,7 +11,7 @@
     } else if (typeof module === 'object' && module.exports) {
         module.exports = factory(require('pako'));
     } else {
-        root.DeflateNsis = factory(root.pako);
+        root.Deflate = factory(root.pako);
     }
 }(typeof self !== 'undefined' ? self : this, function (pako) {
     var LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
@@ -26,7 +26,7 @@
     var CL_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
     function fail(msg) {
-        throw new Error("DeflateNsis: " + msg);
+        throw new Error("nsis/Deflate: " + msg);
     }
 
     // Lookup table indexed by the next `bits` input bits (LSB first): each
@@ -242,18 +242,18 @@
         return this.out.buf.slice(0, this.out.pos);
     };
 
-    function DeflateNsis() {
+    function Deflate() {
     }
 
-    DeflateNsis.prototype.decode = function(data) {
+    Deflate.prototype.decode = function(data) {
         return new Inflater(data).run();
     };
 
-    DeflateNsis.prototype.encode = function(data) {
+    Deflate.prototype.encode = function(data) {
         return pako.deflateRaw(data);
     };
 
-    // ksc >= 0.11 generated code does `new DeflateNsis_.DeflateNsis()`, older code does `new DeflateNsis()`
-    DeflateNsis.DeflateNsis = DeflateNsis;
-    return DeflateNsis;
+    // ksc >= 0.11 generated code does `new Deflate_.Deflate()`, older code does `new Deflate()`
+    Deflate.Deflate = Deflate;
+    return Deflate;
 }));

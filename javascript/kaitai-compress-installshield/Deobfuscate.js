@@ -11,7 +11,7 @@
     } else if (typeof module === 'object' && module.exports) {
         module.exports = factory();
     } else {
-        root.Installshield = factory();
+        root.Deobfuscate = factory();
     }
 }(typeof self !== 'undefined' ? self : this, function () {
     var MAGIC = [0x13, 0x35, 0x86, 0x07];
@@ -20,10 +20,10 @@
         return ((b << 4) | (b >>> 4)) & 0xFF;
     }
 
-    function Installshield(name, chunked) {
+    function Deobfuscate(name, chunked) {
         var bytes = typeof name === 'string' ? new TextEncoder().encode(name) : new Uint8Array(name);
         if (bytes.length === 0) {
-            throw new Error("Installshield: empty file name");
+            throw new Error("installshield/Deobfuscate: empty file name");
         }
         // the key with the final NOT folded in
         var len = chunked ? 1024 : bytes.length;
@@ -34,7 +34,7 @@
         }
     }
 
-    Installshield.prototype.decode = function(data) {
+    Deobfuscate.prototype.decode = function(data) {
         var out = new Uint8Array(data.length), key = this.key;
         for (var i = 0; i < data.length; i++) {
             out[i] = rotate(data[i]) ^ key[i % key.length];
@@ -42,7 +42,7 @@
         return out;
     };
 
-    Installshield.prototype.encode = function(data) {
+    Deobfuscate.prototype.encode = function(data) {
         var out = new Uint8Array(data.length), key = this.key;
         for (var i = 0; i < data.length; i++) {
             out[i] = rotate(data[i] ^ key[i % key.length]);
@@ -50,7 +50,7 @@
         return out;
     };
 
-    // ksc >= 0.11 generated code does `new Installshield_.Installshield()`, older code does `new Installshield()`
-    Installshield.Installshield = Installshield;
-    return Installshield;
+    // ksc >= 0.11 generated code does `new Deobfuscate_.Deobfuscate()`, older code does `new Deobfuscate()`
+    Deobfuscate.Deobfuscate = Deobfuscate;
+    return Deobfuscate;
 }));

@@ -32,7 +32,7 @@
 
     function Crc32Chunks(chunkSize) {
         if (typeof chunkSize !== 'number' || !Number.isInteger(chunkSize) || chunkSize < 1) {
-            throw new Error("Crc32Chunks: chunkSize must be a positive integer, got " + chunkSize);
+            throw new Error("inno/Crc32Chunks: chunkSize must be a positive integer, got " + chunkSize);
         }
         this.chunkSize = chunkSize;
     }
@@ -42,12 +42,12 @@
         var outPos = 0, pos = 0;
         while (pos < data.length) {
             if (data.length - pos <= 4) {
-                throw new Error("Crc32Chunks: truncated chunk at offset " + pos);
+                throw new Error("inno/Crc32Chunks: truncated chunk at offset " + pos);
             }
             var stored = (data[pos] | (data[pos + 1] << 8) | (data[pos + 2] << 16) | (data[pos + 3] << 24)) >>> 0;
             var chunk = data.subarray(pos + 4, Math.min(pos + 4 + this.chunkSize, data.length));
             if (crc32(chunk) !== stored) {
-                throw new Error("Crc32Chunks: CRC mismatch in chunk at offset " + pos);
+                throw new Error("inno/Crc32Chunks: CRC mismatch in chunk at offset " + pos);
             }
             out.set(chunk, outPos);
             outPos += chunk.length;

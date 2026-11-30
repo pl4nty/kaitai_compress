@@ -24,7 +24,7 @@ class _Bits:
     def bits(self, n):
         while self.cnt < n:
             if self.pos >= len(self.data):
-                raise ValueError("bz2_nsis: truncated input")
+                raise ValueError("nsis.bzip2: truncated input")
             self.buf = self.buf << 8 | self.data[self.pos]
             self.pos += 1
             self.cnt += 8
@@ -57,25 +57,25 @@ def _symbol(r, table):
     while code > limit[n]:
         n += 1
         if n > hi:
-            raise ValueError("bz2_nsis: invalid Huffman code")
+            raise ValueError("nsis.bzip2: invalid Huffman code")
         code = code << 1 | r.bits(1)
     return perm[code + base[n]]
 
 
 def _block(r, randomised_bit):
     if randomised_bit and r.bits(1):
-        raise ValueError("bz2_nsis: randomised blocks are not supported")
+        raise ValueError("nsis.bzip2: randomised blocks are not supported")
     orig_ptr = r.bits(24)
     used16 = r.bits(16)
     seq = [i * 16 + j for i in range(16) if used16 >> (15 - i) & 1
            for j in range(16) if r.bits(1)]
     if not seq:
-        raise ValueError("bz2_nsis: block uses no symbols")
+        raise ValueError("nsis.bzip2: block uses no symbols")
     alpha = len(seq) + 2
     n_groups = r.bits(3)
     n_selectors = r.bits(15)
     if not 2 <= n_groups <= 6 or n_selectors == 0:
-        raise ValueError("bz2_nsis: invalid block header")
+        raise ValueError("nsis.bzip2: invalid block header")
     mtf = list(range(n_groups))
     selectors = []
     for _ in range(n_selectors):
@@ -83,7 +83,7 @@ def _block(r, randomised_bit):
         while r.bits(1):
             j += 1
             if j >= n_groups:
-                raise ValueError("bz2_nsis: invalid selector")
+                raise ValueError("nsis.bzip2: invalid selector")
         mtf.insert(0, mtf.pop(j))
         selectors.append(mtf[0])
     tables = []
@@ -93,7 +93,7 @@ def _block(r, randomised_bit):
         for _ in range(alpha):
             while True:
                 if not 1 <= n <= 20:
-                    raise ValueError("bz2_nsis: invalid code length")
+                    raise ValueError("nsis.bzip2: invalid code length")
                 if not r.bits(1):
                     break
                 n += -1 if r.bits(1) else 1
@@ -109,7 +109,7 @@ def _block(r, randomised_bit):
     while True:
         if left == 0:
             if sel >= n_selectors:
-                raise ValueError("bz2_nsis: ran out of selectors")
+                raise ValueError("nsis.bzip2: ran out of selectors")
             table = tables[selectors[sel]]
             sel += 1
             left = 50
@@ -119,11 +119,11 @@ def _block(r, randomised_bit):
             run += weight << s
             weight <<= 1
             if run > _MAX_BLOCK:
-                raise ValueError("bz2_nsis: block too big")
+                raise ValueError("nsis.bzip2: block too big")
             continue
         if run:
             if len(ll) + run > _MAX_BLOCK:
-                raise ValueError("bz2_nsis: block too big")
+                raise ValueError("nsis.bzip2: block too big")
             ll += bytes([order[0]]) * run
             run, weight = 0, 1
         if s == eob:
@@ -131,11 +131,11 @@ def _block(r, randomised_bit):
         order.insert(0, order.pop(s - 1))
         ll.append(order[0])
         if len(ll) > _MAX_BLOCK:
-            raise ValueError("bz2_nsis: block too big")
+            raise ValueError("nsis.bzip2: block too big")
     if not ll:
         return bytearray()
     if len(ll) > _MAX_BLOCK or orig_ptr >= max(len(ll), 1):
-        raise ValueError("bz2_nsis: invalid block size or origin pointer")
+        raise ValueError("nsis.bzip2: invalid block size or origin pointer")
 
     # inverse Burrows-Wheeler transform
     start, total = [0] * 256, 0
@@ -177,11 +177,11 @@ def _decode(data, randomised_bit):
         if sig == 0x17:
             return bytes(out)
         if sig != 0x31:
-            raise ValueError("bz2_nsis: invalid block signature 0x%02x" % sig)
+            raise ValueError("nsis.bzip2: invalid block signature 0x%02x" % sig)
         out += _block(r, randomised_bit)
 
 
-class Bz2Nsis:
+class Bzip2:
     def decode(self, data):
         data = bytes(data)
         try:
@@ -193,4 +193,4 @@ class Bz2Nsis:
                 raise ValueError(str(e)) from None
 
     def encode(self, data):
-        raise NotImplementedError("bz2_nsis: encoding is not supported")
+        raise NotImplementedError("nsis.bzip2: encoding is not supported")

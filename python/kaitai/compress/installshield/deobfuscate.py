@@ -2,7 +2,7 @@ _ROTATE = bytes((b << 4 | b >> 4) & 0xFF for b in range(256))
 _MAGIC = b"\x13\x35\x86\x07"
 
 
-class Installshield:
+class Deobfuscate:
     """The obfuscation of files in an InstallShield setup launcher.
 
     Each byte b becomes ~(key[i % len(key)] ^ rotl(b, 4)), where the key is
@@ -14,7 +14,7 @@ class Installshield:
     def __init__(self, name, chunked=False):
         name = name.encode("utf-8") if isinstance(name, str) else bytes(name)
         if not name:
-            raise ValueError("installshield: empty file name")
+            raise ValueError("installshield.deobfuscate: empty file name")
         # the key with the final NOT folded in
         self.key = bytes(b ^ _MAGIC[i % 4] ^ 0xFF for i, b in enumerate(name))
         self.chunked = chunked

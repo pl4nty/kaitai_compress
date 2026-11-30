@@ -21,7 +21,6 @@ module Kaitai
       Filter = L.struct ["uint64_t id", "void* options"]
       FILTER_LZMA2 = 0x21
       FILTER_LZMA1 = 0x4000000000000001
-      FILTER_X86 = 0x04
       VLI_UNKNOWN = L::UINT64_MAX
 
       PRESET = 6
@@ -56,21 +55,23 @@ module Kaitai
         code(data) { |stream, options| L.lzma_raw_encoder(stream, lzma2_filters(options)) }
       end
 
-      # Raw LZMA1 with the given properties byte and dictionary size, after
-      # the BCJ x86 filter if `x86`. The stream must end with an end marker.
-      def lzma1_decode(data, props, dict_size, x86)
+      # Raw LZMA1 with the given properties byte and dictionary size. The
+      # stream must end with an end marker. `pre_filters` are the ids of
+      # option-less filters (such as BCJ x86, 0x04) that ran before LZMA1
+      # when the data was encoded.
+      def lzma1_decode(data, props, dict_size, pre_filters = [])
         lc, lp, pb = props % 9, props / 9 % 5, props / 45
         code(data) { |stream, options|
           options[0, 4] = [dict_size].pack('L')
           options[LC_OFFSET, 12] = [lc, lp, pb].pack('L3')
-          L.lzma_raw_decoder(stream, filters(options, FILTER_LZMA1, x86))
+          L.lzma_raw_decoder(stream, filters(options, FILTER_LZMA1, pre_filters))
         }
       end
 
       # Raw LZMA1 with the preset's properties (lc=3, lp=0, pb=2, 8 MiB),
       # with an end marker.
       def lzma1_encode(data)
-        code(data) { |stream, options| L.lzma_raw_encoder(stream, filters(options, FILTER_LZMA1, false)) }
+        code(data) { |stream, options| L.lzma_raw_encoder(stream, filters(options, FILTER_LZMA1)) }
       end
 
       # Offset of lc in lzma_options_lzma: after dict_size, preset_dict and
@@ -112,12 +113,13 @@ module Kaitai
 
       # lzma_filter[2]: a single LZMA2 filter with the given options.
       def lzma2_filters(options)
-        filters(options, FILTER_LZMA2, false)
+        filters(options, FILTER_LZMA2)
       end
 
-      # A filter chain: BCJ x86 first if `x86`, then the LZMA filter `id`.
-      def filters(options, id, x86)
-        ids = (x86 ? [[FILTER_X86, nil]] : []) + [[id, options], [VLI_UNKNOWN, nil]]
+      # A filter chain: the option-less filters `pre_filters`, then the LZMA
+      # filter `id`.
+      def filters(options, id, pre_filters = [])
+        ids = pre_filters.map { |f| [f, nil] } + [[id, options], [VLI_UNKNOWN, nil]]
         chain = buffer(ids.size * Filter.size)
         ids.each_with_index { |(filter_id, filter_options), i|
           f = Filter.new(chain + i * Filter.size)

@@ -36,7 +36,7 @@ def _table(lengths):
     for n in range(1, 16):
         left = left * 2 - counts[n]
         if left < 0:
-            raise ValueError("deflate_nsis: over-subscribed Huffman code")
+            raise ValueError("nsis.deflate: over-subscribed Huffman code")
         code = (code + counts[n - 1]) << 1
         next_code[n] = code
     table = [-1] * (1 << bits)
@@ -64,7 +64,7 @@ class _Inflater:
     def bits(self, n):
         while self.cnt < n:
             if self.pos >= len(self.data):
-                raise ValueError("deflate_nsis: truncated input")
+                raise ValueError("nsis.deflate: truncated input")
             self.buf |= self.data[self.pos] << self.cnt
             self.pos += 1
             self.cnt += 8
@@ -81,7 +81,7 @@ class _Inflater:
             self.cnt += 8
         e = tab[self.buf & ((1 << n) - 1)]
         if e < 0 or (e & 15) > self.cnt:
-            raise ValueError("deflate_nsis: invalid Huffman code or truncated input")
+            raise ValueError("nsis.deflate: invalid Huffman code or truncated input")
         self.buf >>= e & 15
         self.cnt -= e & 15
         return e >> 4
@@ -105,16 +105,16 @@ class _Inflater:
                 lengths.append(s)
             elif s == 16:
                 if not lengths:
-                    raise ValueError("deflate_nsis: repeat with no previous length")
+                    raise ValueError("nsis.deflate: repeat with no previous length")
                 lengths += [lengths[-1]] * (3 + self.bits(2))
             elif s == 17:
                 lengths += [0] * (3 + self.bits(3))
             else:
                 lengths += [0] * (11 + self.bits(7))
         if len(lengths) > hlit + hdist:
-            raise ValueError("deflate_nsis: code lengths overflow")
+            raise ValueError("nsis.deflate: code lengths overflow")
         if lengths[256] == 0:
-            raise ValueError("deflate_nsis: no end-of-block code")
+            raise ValueError("nsis.deflate: no end-of-block code")
         return _table(lengths[:hlit]), _table(lengths[hlit:])
 
     def run(self):
@@ -126,7 +126,7 @@ class _Inflater:
             if kind == 0:
                 self._stored(out)
             elif kind == 3:
-                raise ValueError("deflate_nsis: invalid block type 3")
+                raise ValueError("nsis.deflate: invalid block type 3")
             else:
                 lit, dist = _FIXED if kind == 1 else self.dynamic_tables()
                 self._codes(out, lit, dist)
@@ -138,14 +138,14 @@ class _Inflater:
         self.buf = self.cnt = 0
         data, pos = self.data, self.pos
         if pos + 2 > len(data):
-            raise ValueError("deflate_nsis: truncated input")
+            raise ValueError("nsis.deflate: truncated input")
         length = data[pos] | data[pos + 1] << 8
         pos += 2
         # NSIS 2 writes no NLEN; standard deflate (NSIS 3) does.
         if pos + 2 <= len(data) and (data[pos] | data[pos + 1] << 8) == length ^ 0xFFFF:
             pos += 2
         if pos + length > len(data):
-            raise ValueError("deflate_nsis: truncated stored block")
+            raise ValueError("nsis.deflate: truncated stored block")
         out += data[pos:pos + length]
         self.pos = pos + length
 
@@ -159,14 +159,14 @@ class _Inflater:
                 return
             s -= 257
             if s >= 29:
-                raise ValueError("deflate_nsis: invalid length code")
+                raise ValueError("nsis.deflate: invalid length code")
             n = _LEN_BASE[s] + self.bits(_LEN_EXTRA[s])
             d = self.sym(dist)
             if d >= 30:
-                raise ValueError("deflate_nsis: invalid distance code")
+                raise ValueError("nsis.deflate: invalid distance code")
             d = _DIST_BASE[d] + self.bits(_DIST_EXTRA[d])
             if d > len(out):
-                raise ValueError("deflate_nsis: distance too far back")
+                raise ValueError("nsis.deflate: distance too far back")
             if d >= n:
                 out += out[-d:len(out) - d + n]
             else:
@@ -174,7 +174,7 @@ class _Inflater:
                     out.append(out[-d])
 
 
-class DeflateNsis:
+class Deflate:
     def decode(self, data):
         return _Inflater(bytes(data)).run()
 

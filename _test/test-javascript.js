@@ -4,7 +4,8 @@ var fs = require('fs');
 
 var DATA_NAMES = ['90_a', '25k_uuids', 'ascii_text'];
 
-// Test parser (compiled .ksy) and process class, with the process args used
+// Test parser (compiled .ksy) and process class (in `module`, default
+// kaitai-compress), with the process args used
 // by the .ksy, the test file extension and what encode() is expected to do:
 //   'roundtrip': decode(encode(x)) == x
 //   'exact':     encode(x) == test file (deterministic processes)
@@ -27,12 +28,13 @@ var PROCESSES = [
     { parser: 'TestSnappyFramed', process: 'SnappyFramed', args: [], ext: 'framing2.sz', encode: 'roundtrip' },
     { parser: 'TestImplodeAscii', process: 'Implode', args: [], ext: 'ascii.implode' },
     { parser: 'TestImplodeBinary', process: 'Implode', args: [], ext: 'binary.implode' },
-    { parser: 'TestDeflateNsis', process: 'DeflateNsis', args: [], ext: 'nsis.deflate', encode: 'roundtrip' },
-    { parser: 'TestDeflateNsis2', process: 'DeflateNsis', args: [], ext: 'nsis2.deflate', encode: 'roundtrip' },
-    { parser: 'TestBz2Nsis', process: 'Bz2Nsis', args: [], ext: 'nsis.bz2', encode: 'none' },
     { parser: 'TestLzmaProps', process: 'LzmaProps', args: [], ext: 'lzma_props', encode: 'none' },
-    { parser: 'TestCrc32Chunks', process: 'Crc32Chunks', args: [4096], ext: 'crc32_chunks', encode: 'exact' },
-    { parser: 'TestInstallshield', process: 'Installshield', args: ['Setup.ini', true], ext: 'installshield', encode: 'exact' },
+    { parser: 'TestNsisDeflate', module: 'kaitai-compress-nsis', process: 'Deflate', args: [], ext: 'nsis.deflate', encode: 'roundtrip' },
+    { parser: 'TestNsisDeflate2', module: 'kaitai-compress-nsis', process: 'Deflate', args: [], ext: 'nsis2.deflate', encode: 'roundtrip' },
+    { parser: 'TestNsisBzip2', module: 'kaitai-compress-nsis', process: 'Bzip2', args: [], ext: 'nsis.bz2', encode: 'none' },
+    { parser: 'TestNsisLzma', module: 'kaitai-compress-nsis', process: 'Lzma', args: [], ext: 'lzma_props', encode: 'none' },
+    { parser: 'TestInnoCrc32Chunks', module: 'kaitai-compress-inno', process: 'Crc32Chunks', args: [4096], ext: 'crc32_chunks', encode: 'exact' },
+    { parser: 'TestInstallshieldDeobfuscate', module: 'kaitai-compress-installshield', process: 'Deobfuscate', args: ['Setup.ini', true], ext: 'installshield', encode: 'exact' },
     { parser: 'TestCrc32Trailer', process: 'Crc32Trailer', args: ['B1gS'], ext: 'crc32_trailer', encode: 'exact' },
     { parser: 'TestDesCbc', process: 'BlockCipher', args: ['des', 'cbc', 'S3crtMsG', 'S3crtMsG'], ext: 'des_cbc', encode: 'exact' },
     { parser: 'TestAesCbc', process: 'BlockCipher', args: ['aes', 'cbc', '0123456789abcdef', 'fedcba9876543210', 'pkcs7'], ext: 'aes_cbc', encode: 'exact' },
@@ -79,8 +81,12 @@ function assertBytesEqual(actual, expected) {
         Buffer.from(expected.buffer, expected.byteOffset, expected.byteLength).toString('hex'));
 }
 
+function processPath(p) {
+    return (p.module || 'kaitai-compress') + '/' + p.process;
+}
+
 function newProcess(p, size) {
-    var Cls = require('kaitai-compress/' + p.process)[p.process];
+    var Cls = require(processPath(p))[p.process];
     return Reflect.construct(Cls, p.sized ? [size] : p.args);
 }
 
@@ -88,9 +94,9 @@ describe('kaitai_compress', function() {
     this.timeout(120000);
 
     PROCESSES.forEach(function(p) {
-        describe(p.parser + ' / ' + p.process + ' (' + p.ext + ')', function() {
+        describe(p.parser + ' / ' + processPath(p) + ' (' + p.ext + ')', function() {
             it('module exports work for ksc >= 0.11 and older generated code', function() {
-                var Mod = require('kaitai-compress/' + p.process);
+                var Mod = require(processPath(p));
                 assert.strictEqual(typeof Mod[p.process], 'function');
                 assert.strictEqual(Mod[p.process], Mod);
             });
@@ -200,30 +206,36 @@ describe('kaitai_compress', function() {
         });
 
         it('NSIS and Inno Setup processes: edge cases and errors', function() {
-            var DeflateNsis = require('kaitai-compress/DeflateNsis').DeflateNsis;
-            var Bz2Nsis = require('kaitai-compress/Bz2Nsis').Bz2Nsis;
+            var NsisDeflate = require('kaitai-compress-nsis/Deflate').Deflate;
+            var NsisBzip2 = require('kaitai-compress-nsis/Bzip2').Bzip2;
+            var NsisLzma = require('kaitai-compress-nsis/Lzma').Lzma;
             var LzmaProps = require('kaitai-compress/LzmaProps').LzmaProps;
-            var Crc32Chunks = require('kaitai-compress/Crc32Chunks').Crc32Chunks;
-            var Installshield = require('kaitai-compress/Installshield').Installshield;
+            var Crc32Chunks = require('kaitai-compress-inno/Crc32Chunks').Crc32Chunks;
+            var Deobfuscate = require('kaitai-compress-installshield/Deobfuscate').Deobfuscate;
             var text = uncompressed('ascii_text');
             // NSIS 2 stored block (no NLEN), then a fixed-Huffman final block
-            assertBytesEqual(new DeflateNsis().decode(new Uint8Array([0, 3, 0, 97, 98, 99, 3, 0])), new Uint8Array([97, 98, 99]));
+            assertBytesEqual(new NsisDeflate().decode(new Uint8Array([0, 3, 0, 97, 98, 99, 3, 0])), new Uint8Array([97, 98, 99]));
             [[], [7], [1, 5, 0, 97, 98]].forEach(function(bad) {
-                assert.throws(function() { new DeflateNsis().decode(new Uint8Array(bad)); }, /DeflateNsis/);
+                assert.throws(function() { new NsisDeflate().decode(new Uint8Array(bad)); }, /nsis\/Deflate/);
             });
             var bz = compressed('ascii_text', 'nsis.bz2');
-            assertBytesEqual(new Bz2Nsis().decode(concat(bz, new Uint8Array([1, 2, 3]))), text);
-            assertBytesEqual(new Bz2Nsis().decode(new Uint8Array([0x17])), new Uint8Array(0));
+            assertBytesEqual(new NsisBzip2().decode(concat(bz, new Uint8Array([1, 2, 3]))), text);
+            assertBytesEqual(new NsisBzip2().decode(new Uint8Array([0x17])), new Uint8Array(0));
             ['3100000080008000400080a028aaaaaaaaaaaaaab170', '3100000080008000400080a028aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac5c'].forEach(function(bomb) {
-                assert.throws(function() { new Bz2Nsis().decode(Uint8Array.from(Buffer.from(bomb, 'hex'))); }, /too big/);
+                assert.throws(function() { new NsisBzip2().decode(Uint8Array.from(Buffer.from(bomb, 'hex'))); }, /too big/);
             });
-            assert.throws(function() { new Bz2Nsis().decode(bz.subarray(0, bz.length - 2)); }, /Bz2Nsis/);
-            assert.throws(function() { new Bz2Nsis().decode(new Uint8Array([0x42])); }, /signature/);
+            assert.throws(function() { new NsisBzip2().decode(bz.subarray(0, bz.length - 2)); }, /nsis\/Bzip2/);
+            assert.throws(function() { new NsisBzip2().decode(new Uint8Array([0x42])); }, /signature/);
             var lp = compressed('ascii_text', 'lzma_props');
             assertBytesEqual(new LzmaProps().decode(concat(lp, new Uint8Array(8).fill(0xFF))), text);
-            assertBytesEqual(new LzmaProps(true).decode(concat(new Uint8Array([0]), lp)), text);
-            assertBytesEqual(new LzmaProps(true).decode(readFile('bcj/x86_code.lzma_props')), readFile('bcj/x86_code.bin'));
-            assert.throws(function() { new LzmaProps(true).decode(concat(new Uint8Array([2]), lp)); }, /filter flag/);
+            assertBytesEqual(new NsisLzma(true).decode(concat(new Uint8Array([0]), lp)), text);
+            assertBytesEqual(new NsisLzma(true).decode(asSubarray(concat(new Uint8Array([0]), lp))), text);
+            assertBytesEqual(new NsisLzma(true).decode(readFile('bcj/x86_code.lzma_props')), readFile('bcj/x86_code.bin'));
+            var TestNsisLzmaX86 = require('TestNsisLzmaX86').TestNsisLzmaX86;
+            assertBytesEqual(new TestNsisLzmaX86(new KaitaiStream(readFile('bcj/x86_code.lzma_props'))).body, readFile('bcj/x86_code.bin'));
+            assert.throws(function() { new NsisLzma(true).decode(concat(new Uint8Array([2]), lp)); }, /filter flag/);
+            assert.throws(function() { new NsisLzma(true).decode(new Uint8Array(0)); }, /filter flag/);
+            assert.throws(function() { new NsisLzma(true).decode(new Uint8Array([1, 0x5d, 0])); }, /truncated/);
             assert.throws(function() { new LzmaProps().decode(new Uint8Array([0x5d, 0])); }, /truncated/);
             assert.throws(function() { new LzmaProps().decode(lp.subarray(0, lp.length - 1)); }, /truncated/);
             assert.throws(function() { new LzmaProps().decode(lp.subarray(0, 8)); }, /truncated/);
@@ -235,9 +247,9 @@ describe('kaitai_compress', function() {
             [0, -1, 1.5, '4096', null].forEach(function(bad) {
                 assert.throws(function() { new Crc32Chunks(bad); }, /positive integer/);
             });
-            assert.throws(function() { new Installshield(''); }, /empty/);
-            var is = new Installshield('\u00e9t\u00e9.ini');
-            assertBytesEqual(new Installshield(new TextEncoder().encode('\u00e9t\u00e9.ini')).decode(is.encode(text)), text);
+            assert.throws(function() { new Deobfuscate(''); }, /empty/);
+            var is = new Deobfuscate('\u00e9t\u00e9.ini');
+            assertBytesEqual(new Deobfuscate(new TextEncoder().encode('\u00e9t\u00e9.ini')).decode(is.encode(text)), text);
         });
 
         it('SnappyFramed: CRC mismatch', function() {
