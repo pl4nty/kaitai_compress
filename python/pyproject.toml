@@ -23,5 +23,5 @@ all = ["kaitai-compress[brotli,lz4,zstd,snappy,crypto,isal]"]
 Homepage = "https://github.com/kaitai-io/kaitai_compress"
 
 [tool.setuptools.packages.find]
-include = ["kaitai.compress"]
+include = ["kaitai.compress", "kaitai.compress.*"]
 namespaces = true

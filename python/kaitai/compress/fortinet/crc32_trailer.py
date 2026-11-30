@@ -13,14 +13,14 @@ class Crc32Trailer:
 
     def _crc(self, data):
         if len(data) < 4:
-            raise ValueError("crc32_trailer: need at least 4 bytes, got %d" % len(data))
+            raise ValueError("fortinet.crc32_trailer: need at least 4 bytes, got %d" % len(data))
         return zlib.crc32(data[:-4] + self.salt)
 
     def decode(self, data):
         stored = int.from_bytes(data[-4:], "little")
         computed = self._crc(data)
         if stored != computed:
-            raise ValueError("crc32_trailer: CRC mismatch: stored 0x%08x, computed 0x%08x" % (stored, computed))
+            raise ValueError("fortinet.crc32_trailer: CRC mismatch: stored 0x%08x, computed 0x%08x" % (stored, computed))
         return data
 
     def encode(self, data):

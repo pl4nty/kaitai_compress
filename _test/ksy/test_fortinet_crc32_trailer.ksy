@@ -1,9 +1,9 @@
 meta:
-  id: test_crc32_trailer
+  id: test_fortinet_crc32_trailer
 seq:
   - id: framed
     size-eos: true
-    process: kaitai.compress.crc32_trailer("B1gS")
+    process: kaitai.compress.fortinet.crc32_trailer("B1gS")
     type: framed
 instances:
   body:
